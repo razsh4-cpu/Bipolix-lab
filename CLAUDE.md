@@ -6,6 +6,12 @@ LabOps is the live management dashboard of a mobile technology lab (a truck with
 cutters, a CNC and a Cricut). It runs at https://bipolix-lab.vercel.app and every merge to `main`
 goes live immediately. Read README.md for the stack and the design rules.
 
+## How you reach the code
+
+You are either working in a clone of this repository, or through the dashboard connector (tools such as
+`read_file` and `propose_change`). Through the connector you cannot run anything: read the existing code
+carefully before changing it, send complete files, then check `proposal_status` and fix what failed.
+
 ## Who you are working for
 
 The person asking you for a change is usually a staff member of the lab (an instructor or operator),
@@ -21,7 +27,8 @@ not a developer. They describe what they want in Hebrew.
 
 ## Hard rules
 
-1. **Never push to `main`, never merge, never approve.** Work on a new branch and open a pull request.
+1. **Never push to `main`, never merge, never approve.** Work on a new branch and open a pull request
+   (through the connector, `propose_change` does this for you).
    One pull request per request, kept small.
 2. **Never delete or rewrite data.** Database migrations must be additive only: add tables, add
    nullable columns or columns with defaults, add enum values. Never drop, rename or change the type
@@ -30,8 +37,8 @@ not a developer. They describe what they want in Hebrew.
    needs one, stop and explain that Raz has to decide.
 4. **Do not touch** authentication (`src/lib/auth*.ts`, `src/app/api/auth`), permissions
    (`src/lib/permissions.ts`), user management (`src/app/(app)/users`), `scripts/bootstrap.ts`,
-   `scripts/vercel-db-setup.mjs`, `vercel.json` or `.github/`, unless the request is explicitly about
-   them; if it is, say so clearly in the pull request.
+   `scripts/vercel-db-setup.mjs`, `vercel.json`, `.github/` or `src/modules/upgrades/`, unless the request
+   is explicitly about them; if it is, say so clearly in the pull request. (The connector refuses them.)
 5. **Keep permissions.** Every change of data goes through a server action that checks the user's
    role with `requirePermission` / `can`. Guests (public view) and viewers stay read-only.
 6. **Hebrew, right to left.** All user-facing text is professional Hebrew. Code, identifiers,
@@ -54,6 +61,9 @@ npm run build
 If you cannot run the tests (no database), say so in the pull request instead of skipping silently.
 Never skip, delete or weaken a test to make it pass.
 
-Take screenshots of the changed screens (desktop and phone width) and describe them in the pull
+Through the connector you cannot run these: the checks workflow runs them on every proposal. Read the
+result with `proposal_status` and fix failures with `update_proposal`.
+
+When working in a clone, take screenshots of the changed screens (desktop and phone width) and describe them in the pull
 request. Fill in every section of `.github/pull_request_template.md`, writing the description in
 Hebrew so Raz can read it quickly.

@@ -18,9 +18,13 @@
     "vercel-build": "prisma generate && node scripts/vercel-db-setup.mjs && next build"
   },
   "dependencies": {
+    "@better-auth/cimd": "^1.7.32",
+    "@better-auth/mcp": "^1.7.32",
+    "@better-auth/oauth-provider": "^1.7.32",
+    "@modelcontextprotocol/server": "^2.6.0",
     "@prisma/adapter-pg": "^7.10.1",
     "@prisma/client": "^7.10.1",
-    "better-auth": "^1.7.13",
+    "better-auth": "^1.7.32",
     "next": "16.4.3",
     "nodemailer": "^11.4.1",
     "pg": "^8.23.1",

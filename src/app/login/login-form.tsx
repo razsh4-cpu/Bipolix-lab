@@ -10,6 +10,8 @@ export function LoginForm() {
   const params = useSearchParams();
   const invited = params.get("invited") === "1";
   const reset = params.get("reset") === "1";
+  // Signing in for a Claude connector: the auth client continues the OAuth flow itself.
+  const connector = params.has("sig");
   const [email, setEmail] = useState(params.get("email") ?? "");
   const [error, setError] = useState<string | null>(null);
   const [pending, setPending] = useState(false);
@@ -32,12 +34,18 @@ export function LoginForm() {
       );
       return;
     }
+    if (connector) return;
     router.replace("/dashboard");
     router.refresh();
   }
 
   return (
     <form onSubmit={onSubmit} className="mt-6 space-y-4" noValidate>
+      {connector && (
+        <p role="status" className="rounded-lg bg-blue-50 px-3 py-2 text-sm text-blue-900">
+          התחברו עם החשבון שלכם בדשבורד כדי לחבר אליו את Claude.
+        </p>
+      )}
       {invited && (
         <p role="status" className="rounded-lg bg-emerald-50 px-3 py-2 text-sm text-emerald-800">
           החשבון נוצר. אפשר להתחבר עם הסיסמה שבחרת.

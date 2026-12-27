@@ -1,0 +1,57 @@
+# Automatic checks on every pull request, including the ones staff propose through their own Claude.
+# Runs with no secrets and read-only permissions, against a throwaway database.
+name: checks
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: checks-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  checks:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    services:
+      postgres:
+        image: postgres:16
+        env:
+          POSTGRES_USER: labops
+          POSTGRES_PASSWORD: labops
+          POSTGRES_DB: labops
+        ports: ["5432:5432"]
+        options: >-
+          --health-cmd "pg_isready -U labops" --health-interval 5s --health-timeout 5s --health-retries 10
+    env:
+      DATABASE_URL: postgresql://labops:labops@localhost:5432/labops?schema=public
+      TEST_DATABASE_URL: postgresql://labops:labops@localhost:5432/labops_test?schema=public
+      BETTER_AUTH_SECRET: ci-only-secret-ci-only-secret-ci-only-secret
+      BETTER_AUTH_URL: http://localhost:3000
+      NEXT_TELEMETRY_DISABLED: "1"
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v6
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - name: Create the test database
+        run: PGPASSWORD=labops psql -h localhost -U labops -d labops -c "CREATE DATABASE labops_test"
+      - name: Apply migrations
+        run: npx prisma migrate deploy
+      - name: Type check
+        run: npm run typecheck
+      - name: Lint
+        run: npm run lint
+      - name: Tests
+        run: npm test
+      - name: Build
+        run: npm run build

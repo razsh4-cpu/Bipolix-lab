@@ -24,6 +24,8 @@ export const PERMISSIONS = {
   "suggestion.view": ["ADMIN", "INSTRUCTOR", "VIEWER"],
   "suggestion.create": ["ADMIN", "INSTRUCTOR", "VIEWER"],
   "suggestion.manage": ["ADMIN"],
+  // Propose code changes to the dashboard through their own Claude (merged only by an admin).
+  "upgrade.propose": ["ADMIN", "INSTRUCTOR", "VIEWER"],
   "development.view": ["ADMIN", "INSTRUCTOR", "VIEWER"],
   "development.manage": ["ADMIN"],
   "school.view": ["ADMIN", "INSTRUCTOR", "VIEWER"],

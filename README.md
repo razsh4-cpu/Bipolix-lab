@@ -64,7 +64,9 @@ npm run build
 
 ## Proposing changes with Claude
 
-Staff can change the app with their own Claude account: see [CONTRIBUTING.md](CONTRIBUTING.md). Every change arrives as a pull request and reaches the live site only after an admin merges it.
+Signed-in staff can change the app with their own Claude, through a connector the dashboard serves at
+`/api/mcp` (no GitHub account needed). Every change arrives as a pull request, the checks workflow runs
+on it, and it reaches the live site only after an admin merges it. See [CONTRIBUTING.md](CONTRIBUTING.md).
 
 ## Deploying (Vercel + Neon, free tiers)
 

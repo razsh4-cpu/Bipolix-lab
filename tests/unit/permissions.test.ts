@@ -19,10 +19,11 @@ describe("permissions matrix", () => {
     expect(can("INSTRUCTOR", "inventory.issue")).toBe(true);
   });
 
-  it("gives viewers no write permission except sending an improvement suggestion", () => {
+  // Proposing a code change writes no data: it opens a pull request that only an admin can merge.
+  it("gives viewers no write permission except suggesting improvements and proposing upgrades", () => {
     const writable = Object.keys(PERMISSIONS).filter(
       (p) => !p.endsWith(".view") && can("VIEWER", p as keyof typeof PERMISSIONS),
     );
-    expect(writable).toEqual(["suggestion.create"]);
+    expect(writable).toEqual(["suggestion.create", "upgrade.propose"]);
   });
 });
