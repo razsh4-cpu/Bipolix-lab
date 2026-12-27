@@ -1,4 +1,3 @@
-import Link from "next/link";
 import { Suspense } from "react";
 import { Badge, Card, EmptyState, ListSkeleton, PageHeader } from "@/components/ui";
 import { db } from "@/lib/db";
@@ -22,7 +21,7 @@ async function Suggestions() {
   return (
     <>
       <PageHeader title="הצעות לשיפור" />
-      <p className="-mt-2 mb-4 text-sm text-slate-600">רעיון שיעשה את המערכת נוחה יותר? כתבו אותו כאן. כל הצוות רואה את ההצעות ואת התשובות.{!ctx.isGuest && <> רוצים לבנות את השינוי בעצמכם? <Link href="/upgrade" className="text-blue-700 underline">שדרוג הדשבורד עם Claude</Link>.</>}</p>
+      <p className="-mt-2 mb-4 text-sm text-slate-600">רעיון שיעשה את המערכת נוחה יותר? כתבו אותו כאן. כל הצוות רואה את ההצעות ואת התשובות.</p>
       <div className="grid gap-4 lg:grid-cols-3">
         {canCreate && (
           <div className="lg:col-span-1">

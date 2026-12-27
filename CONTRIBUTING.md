@@ -2,7 +2,7 @@
 
 Any staff member can propose a change to the dashboard (a new screen, a button, a field) by asking
 their own Claude. The change arrives as a pull request, and it reaches the live site only after the
-admin approves and merges it. The in-app guide for staff is at `/upgrade` (Hebrew).
+admin approves and merges it.
 
 ## For a staff member
 
