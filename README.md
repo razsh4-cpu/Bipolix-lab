@@ -62,6 +62,10 @@ npm run build
 - Maintenance plans must record their source (manufacturer or admin); intervals are never invented.
 - Deactivated users cannot sign in.
 
+## Proposing changes with Claude
+
+Staff can change the app with their own Claude account: see [CONTRIBUTING.md](CONTRIBUTING.md). Every change arrives as a pull request and reaches the live site only after an admin merges it.
+
 ## Deploying (Vercel + Neon, free tiers)
 
 1. Create a Neon project (region Frankfurt) and copy the **direct** connection string (connection pooling off), because migrations need a direct connection.
@@ -71,7 +75,7 @@ npm run build
    - `BETTER_AUTH_SECRET`: a random string of 32+ characters
    - `BOOTSTRAP_ADMIN_EMAIL`, `BOOTSTRAP_ADMIN_NAME`, `BOOTSTRAP_ADMIN_PASSWORD` (10+ characters): first deploy only
    - optional: `BOOTSTRAP_ORG_NAME`, `BOOTSTRAP_ORG_SLUG`, and `BETTER_AUTH_URL` if a custom domain is used (otherwise the Vercel production URL is used)
-4. Deploy. The `vercel-build` script runs `prisma migrate deploy`, then `scripts/bootstrap.ts` (creates the admin, organization and truck machines once; later builds skip it), then `next build`.
+4. Deploy. On production deploys the `vercel-build` script runs `prisma migrate deploy`, then `scripts/bootstrap.ts` (creates the admin, organization and truck machines once; later builds skip it), then `next build`. Preview deploys of pull requests skip the migrations and the bootstrap (`scripts/vercel-db-setup.mjs`), so a proposed change never alters the live database before it is merged. A preview of a change that adds a migration will show errors on the affected pages unless the Preview environment has its own `DATABASE_URL` (for example a Neon branch) and `PREVIEW_DB_MIGRATE=1`.
 5. After the first login, delete the three `BOOTSTRAP_ADMIN_*` variables.
 
 **Lost the admin login?** Set `BOOTSTRAP_ADMIN_EMAIL`, `BOOTSTRAP_ADMIN_PASSWORD` (10+ characters) and `ADMIN_RESET=1`, then redeploy. If that user exists, its password is replaced, it is reactivated, made ADMIN and signed out everywhere; otherwise it is created as a new admin of the organization. No other data changes. Log in, then delete all three variables and redeploy.
