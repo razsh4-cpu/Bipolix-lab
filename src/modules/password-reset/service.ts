@@ -6,6 +6,9 @@ import { DomainError, type Actor } from "@/modules/types";
 import type { NewPasswordInput } from "./schema";
 
 export const RESET_LINK_TTL_HOURS = 24;
+export const SELF_RESET_TTL_MINUTES = 60;
+// A person can ask for a new emailed link at most this often.
+export const SELF_RESET_COOLDOWN_MINUTES = 2;
 
 export function hashResetToken(token: string) {
   return createHash("sha256").update(token).digest("hex");
@@ -80,5 +83,44 @@ export async function redeemPasswordResetLink(db: PrismaClient, token: string, i
       entityId: link.userId,
     });
     return { email: link.user.email };
+  });
+}
+
+// "Forgot password" from the login page. Returns null, without saying why, when the
+// address is unknown, the user is disabled, or a link was sent moments ago, so the
+// page cannot be used to probe which addresses exist.
+export async function requestPasswordResetByEmail(db: PrismaClient, rawEmail: string, now = new Date()) {
+  const email = rawEmail.trim().toLowerCase();
+  const token = randomBytes(32).toString("base64url");
+  return db.$transaction(async (tx) => {
+    const user = await tx.user.findUnique({
+      where: { email },
+      select: { id: true, name: true, email: true, isActive: true, memberships: { select: { organizationId: true }, take: 1 } },
+    });
+    const organizationId = user?.memberships[0]?.organizationId;
+    if (!user || !user.isActive || !organizationId) return null;
+    const recent = await tx.passwordResetLink.findFirst({
+      where: { userId: user.id, createdAt: { gt: new Date(now.getTime() - SELF_RESET_COOLDOWN_MINUTES * 60 * 1000) } },
+    });
+    if (recent) return null;
+    await tx.passwordResetLink.updateMany({ where: { userId: user.id, usedAt: null, revokedAt: null }, data: { revokedAt: now } });
+    const link = await tx.passwordResetLink.create({
+      data: {
+        organizationId,
+        userId: user.id,
+        tokenHash: hashResetToken(token),
+        expiresAt: new Date(now.getTime() + SELF_RESET_TTL_MINUTES * 60 * 1000),
+        createdById: user.id,
+        createdAt: now,
+      },
+    });
+    await writeAudit(tx, {
+      organizationId,
+      actorId: user.id,
+      action: "user.password.reset_requested",
+      entityType: "User",
+      entityId: user.id,
+    });
+    return { link, token, email: user.email, name: user.name };
   });
 }

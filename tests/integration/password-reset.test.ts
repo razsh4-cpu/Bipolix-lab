@@ -1,7 +1,7 @@
 import { randomUUID } from "node:crypto";
 import { verifyPassword } from "better-auth/crypto";
 import { afterAll, describe, expect, it } from "vitest";
-import { createPasswordResetLink, findUsableResetLink, hashResetToken, redeemPasswordResetLink } from "@/modules/password-reset/service";
+import { createPasswordResetLink, findUsableResetLink, hashResetToken, redeemPasswordResetLink, requestPasswordResetByEmail } from "@/modules/password-reset/service";
 import { NewPasswordInput } from "@/modules/password-reset/schema";
 import { createOrgWithAdmin, testDb } from "../helpers";
 
@@ -71,5 +71,33 @@ describe("password reset links", () => {
     expect(NewPasswordInput.safeParse({ password: "short", confirmPassword: "short" }).success).toBe(false);
     expect(NewPasswordInput.safeParse({ password: "long-enough-1", confirmPassword: "different-12" }).success).toBe(false);
     expect(NewPasswordInput.safeParse(fresh).success).toBe(true);
+  });
+
+  it("sends a self-service link only to known, active people, at most every 2 minutes", async () => {
+    const { org } = await createOrgWithAdmin(db);
+    const member = await memberWithPassword(org.id);
+
+    expect(await requestPasswordResetByEmail(db, "nobody@test.local", NOW)).toBeNull();
+
+    const first = await requestPasswordResetByEmail(db, `  ${member.email.toUpperCase()} `, NOW);
+    expect(first?.email).toBe(member.email);
+    expect(first!.link.expiresAt.getTime() - NOW.getTime()).toBe(60 * 60e3);
+    expect(await findUsableResetLink(db, first!.token, NOW)).not.toBeNull();
+
+    // Asking again right away sends nothing and keeps the first link working.
+    expect(await requestPasswordResetByEmail(db, member.email, new Date(NOW.getTime() + 60e3))).toBeNull();
+    expect(await findUsableResetLink(db, first!.token, NOW)).not.toBeNull();
+
+    const later = new Date(NOW.getTime() + 3 * 60e3);
+    const second = await requestPasswordResetByEmail(db, member.email, later);
+    expect(second).not.toBeNull();
+    expect(await findUsableResetLink(db, first!.token, later)).toBeNull();
+
+    await redeemPasswordResetLink(db, second!.token, fresh, later);
+    const account = await db.account.findFirstOrThrow({ where: { userId: member.id, providerId: "credential" } });
+    expect(await verifyPassword({ hash: account.password!, password: fresh.password })).toBe(true);
+
+    await db.user.update({ where: { id: member.id }, data: { isActive: false } });
+    expect(await requestPasswordResetByEmail(db, member.email, new Date(later.getTime() + 10 * 60e3))).toBeNull();
   });
 });
