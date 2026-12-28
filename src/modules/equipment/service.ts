@@ -114,6 +114,7 @@ export function updateEquipment(db: PrismaClient, actor: Actor, id: string, inpu
       warrantyExpiresAt: null,
       notes: null,
       safetyInstructions: null,
+      link: null,
       ...input,
     };
     const equipment = await tx.equipment.update({ where: { id }, data });

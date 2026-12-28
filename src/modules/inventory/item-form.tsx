@@ -1,7 +1,7 @@
 "use client";
 
 import { useActionState, useState } from "react";
-import { FormMessage, TextField } from "@/components/form-fields";
+import { FormMessage, LinkField, TextField } from "@/components/form-fields";
 import { BUTTON_PRIMARY } from "@/components/ui";
 import { initialActionState, type ActionState } from "@/lib/forms";
 import { ColorField } from "./color-field";
@@ -20,6 +20,7 @@ type Item = {
   quickStep: string;
   equipmentIds: string[];
   notes: string | null;
+  link: string | null;
 };
 
 // Kept short on purpose. Adding: item name ("גליל פילמנט" or another item),
@@ -112,6 +113,7 @@ export function InventoryItemForm({
         )}
         {(showColor || !item) && <ColorField state={state} defaultValue={item?.color} hidden={!showColor} />}
       </div>
+      <LinkField state={state} defaultValue={item?.link} hint="למשל דף המוצר אצל הספק, להזמנה חוזרת" />
       <button type="submit" disabled={pending} className={`${BUTTON_PRIMARY} w-full sm:w-auto`}>
         {pending ? "שומר…" : submitLabel}
       </button>

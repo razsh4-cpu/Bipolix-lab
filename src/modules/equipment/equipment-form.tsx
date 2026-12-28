@@ -1,7 +1,7 @@
 "use client";
 
 import { useActionState, useState } from "react";
-import { FormMessage, SelectField, TextAreaField, TextField } from "@/components/form-fields";
+import { FormMessage, LinkField, SelectField, TextAreaField, TextField } from "@/components/form-fields";
 import { BUTTON_PRIMARY } from "@/components/ui";
 import { initialActionState, toDateInput, type ActionState } from "@/lib/forms";
 import { EQUIPMENT_PROCUREMENT_LABELS, options } from "@/lib/labels";
@@ -18,6 +18,7 @@ type Equipment = {
   purchaseDate: Date | null;
   warrantyExpiresAt: Date | null;
   notes: string | null;
+  link: string | null;
   safetyInstructions: string | null;
 };
 
@@ -82,7 +83,7 @@ export function EquipmentForm({
           required
           defaultValue={equipment?.procurement ?? "IN_SERVICE"}
           options={options(EQUIPMENT_PROCUREMENT_LABELS)}
-          hint={toPurchase ? "בשלב זה מוצגים רק פרטי הרכישה: קטגוריה, דגם והערות" : "ציוד בהזמנה או נדרש לרכישה לא מופיע בלוח המכונות עד שיסומן כקיים"}
+          hint={toPurchase ? "בשלב זה מוצגים רק פרטי הרכישה: קטגוריה, דגם, הערות וקישור" : "ציוד בהזמנה או נדרש לרכישה לא מופיע בלוח המכונות עד שיסומן כקיים"}
         />
         {labs.length > 0 && (
           <div className={hide}>
@@ -105,6 +106,7 @@ export function EquipmentForm({
       </div>
       <div className={hide}><TextAreaField name="safetyInstructions" label="הוראות בטיחות" rows={4} state={state} defaultValue={v(equipment?.safetyInstructions)} hint="רק לפי הוראות יצרן או נוהל מאושר" /></div>
       <TextAreaField name="notes" label="הערות" state={state} defaultValue={v(equipment?.notes)} />
+      <LinkField state={state} defaultValue={equipment?.link} hint="למשל דף המוצר, מדריך יצרן או תיקייה ב־Google Drive" />
       <button type="submit" disabled={pending} className={`${BUTTON_PRIMARY} w-full sm:w-auto`}>
         {pending ? "שומר…" : submitLabel}
       </button>

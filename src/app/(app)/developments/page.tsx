@@ -1,5 +1,6 @@
 import Link from "next/link";
 import { Suspense } from "react";
+import { ExternalLink } from "@/components/external-link";
 import { Badge, Card, EmptyState, LinkButton, ListSkeleton, PageHeader } from "@/components/ui";
 import { db } from "@/lib/db";
 import { formatDate } from "@/lib/forms";
@@ -47,6 +48,7 @@ async function Developments() {
                         </div>
                       </div>
                       {d.description && <p className="mt-2 whitespace-pre-line text-sm text-slate-700">{d.description}</p>}
+                      {d.link && !ctx.isGuest && <div className="mt-1 text-sm"><ExternalLink href={d.link} /></div>}
                     </li>
                   ))}
                 </ul>

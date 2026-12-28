@@ -1,12 +1,12 @@
 "use client";
 
 import { useActionState } from "react";
-import { FormMessage, SelectField, TextAreaField, TextField } from "@/components/form-fields";
+import { FormMessage, LinkField, SelectField, TextAreaField, TextField } from "@/components/form-fields";
 import { BUTTON_PRIMARY } from "@/components/ui";
 import { initialActionState, toDateInput, type ActionState } from "@/lib/forms";
 import { DEVELOPMENT_STATUS_LABELS, options } from "@/lib/labels";
 
-type Development = { title: string; description: string | null; status: string; owner: string | null; targetDate: Date | null };
+type Development = { title: string; description: string | null; status: string; owner: string | null; targetDate: Date | null; link: string | null };
 
 export function DevelopmentForm({
   action,
@@ -29,6 +29,7 @@ export function DevelopmentForm({
         <TextField name="targetDate" label="תאריך יעד" type="date" state={state} defaultValue={toDateInput(development?.targetDate)} />
       </div>
       <TextAreaField name="description" label="תיאור ומצב נוכחי" rows={4} state={state} defaultValue={v(development?.description)} />
+      <LinkField state={state} defaultValue={development?.link} />
       <button type="submit" disabled={pending} className={`${BUTTON_PRIMARY} w-full sm:w-auto`}>{pending ? "שומר…" : submitLabel}</button>
     </form>
   );

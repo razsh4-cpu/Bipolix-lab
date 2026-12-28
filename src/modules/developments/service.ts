@@ -11,7 +11,7 @@ export function listDevelopments(db: PrismaClient, organizationId: string) {
   return db.development.findMany({
     where: { organizationId },
     orderBy: [{ targetDate: { sort: "asc", nulls: "last" } }, { createdAt: "desc" }],
-    select: { id: true, title: true, description: true, status: true, owner: true, targetDate: true, updatedAt: true },
+    select: { id: true, title: true, description: true, status: true, owner: true, targetDate: true, link: true, updatedAt: true },
   });
 }
 
@@ -40,7 +40,7 @@ export function updateDevelopment(db: PrismaClient, actor: Actor, id: string, in
     const existing = await tx.development.findFirst({ where: { id, organizationId: actor.organizationId } });
     if (!existing) throw new DomainError("הפיתוח לא נמצא");
     // Clearing a field in the form clears it in the DB.
-    await tx.development.update({ where: { id }, data: { description: null, owner: null, targetDate: null, ...input } });
+    await tx.development.update({ where: { id }, data: { description: null, owner: null, targetDate: null, link: null, ...input } });
     await writeAudit(tx, {
       organizationId: actor.organizationId,
       actorId: actor.userId,

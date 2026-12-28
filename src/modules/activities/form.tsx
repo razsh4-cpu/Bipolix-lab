@@ -1,7 +1,7 @@
 "use client";
 
 import { useActionState, useState } from "react";
-import { FormMessage, SelectField, TextAreaField, TextField } from "@/components/form-fields";
+import { FormMessage, LinkField, SelectField, TextAreaField, TextField } from "@/components/form-fields";
 import { BUTTON_PRIMARY } from "@/components/ui";
 import type { ActivityRecurrence, ActivityStatus } from "@/generated/prisma/enums";
 import { initialActionState, toDateInput, type ActionState } from "@/lib/forms";
@@ -17,6 +17,7 @@ type Activity = {
   participants: number | null;
   status: ActivityStatus;
   notes: string | null;
+  link: string | null;
   recurrence: ActivityRecurrence;
   recurrenceUntil: Date | null;
 };
@@ -104,6 +105,7 @@ export function ActivityForm({
         <SelectField name="status" label="סטטוס" state={state} defaultValue={activity?.status ?? "PLANNED"} options={options(ACTIVITY_STATUS_LABELS)} />
       </div>
       <TextAreaField name="notes" label="הערות (חומרים, מכונות, הכנות)" state={state} rows={3} defaultValue={v(activity?.notes)} />
+      <LinkField state={state} defaultValue={activity?.link} hint="למשל מצגת הסדנה, מיקום במפות או תיקייה ב־Google Drive" />
       <button type="submit" disabled={pending || timeError} className={`${BUTTON_PRIMARY} w-full sm:w-auto`}>
         {pending ? "שומר…" : submitLabel}
       </button>

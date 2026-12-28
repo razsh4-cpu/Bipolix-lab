@@ -113,3 +113,18 @@ export function FormMessage({ state }: { state: ActionState }) {
     </p>
   );
 }
+
+// Optional web link for a record (product page, Drive folder, guide); shown as a clickable link once saved.
+export function LinkField({ state, defaultValue, hint }: { state: ActionState; defaultValue?: string | null; hint?: string }) {
+  return (
+    <TextField
+      name="link"
+      label="קישור"
+      type="url"
+      dir="ltr"
+      state={state}
+      defaultValue={defaultValue ?? undefined}
+      hint={hint ?? "אפשר להדביק כאן קישור (אתר, Google Drive, סרטון)"}
+    />
+  );
+}

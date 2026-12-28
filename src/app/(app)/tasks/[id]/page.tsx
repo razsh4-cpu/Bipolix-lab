@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { Suspense } from "react";
+import { ExternalLink } from "@/components/external-link";
 import { Badge, Card, DetailList, LinkButton, ListSkeleton } from "@/components/ui";
 import { db } from "@/lib/db";
 import { startOfToday } from "@/lib/dates";
@@ -47,6 +48,7 @@ async function TaskDetail({ params }: { params: PageProps<"/tasks/[id]">["params
                 { label: "נוצרה", value: formatDateTime(t.createdAt) },
                 { label: "הושלמה", value: formatDateTime(t.completedAt) },
                 { label: "הערות", value: t.notes },
+                ...(ctx.isGuest ? [] : [{ label: "קישור", value: t.link && <ExternalLink href={t.link} /> }]),
               ]}
             />
           </Card>
