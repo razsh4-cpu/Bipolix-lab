@@ -12,6 +12,9 @@ import {
 } from "./print-files";
 import type { ActionState } from "@/lib/forms";
 
+// Keeps "שם.stl" readable inside a Hebrew sentence (the extension would flip otherwise).
+const isolate = (text: string) => `\u2068${text}\u2069`;
+
 type Status = { tone: "info" | "ok" | "error"; text: string } | null;
 
 // Drop or pick 3D files (STL from Tinkercad etc.); each goes straight to the
@@ -39,12 +42,12 @@ export function PrintFileUpload({
     }
     const bad = files.find((f) => !printFileContentType(f.name));
     if (bad) {
-      setStatus({ tone: "error", text: `"${bad.name}" אינו קובץ תלת־ממד נתמך (STL, OBJ, 3MF, GLB, GLTF)` });
+      setStatus({ tone: "error", text: `"${isolate(bad.name)}" אינו קובץ תלת־ממד נתמך (STL, OBJ, 3MF, GLB, GLTF)` });
       return;
     }
     const big = files.find((f) => f.size > MAX_PRINT_FILE_BYTES);
     if (big) {
-      setStatus({ tone: "error", text: `"${big.name}" גדול מ-100MB` });
+      setStatus({ tone: "error", text: `"${isolate(big.name)}" גדול מ-100MB` });
       return;
     }
 
