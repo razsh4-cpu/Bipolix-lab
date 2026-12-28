@@ -1,5 +1,6 @@
 import Link from "next/link";
 import { Suspense } from "react";
+import { QuickSelect } from "@/components/quick-select";
 import { Badge, Card, EmptyState, LinkButton, ListSkeleton, PageHeader } from "@/components/ui";
 import { EquipmentStatus } from "@/generated/prisma/enums";
 import { db } from "@/lib/db";
@@ -7,6 +8,7 @@ import { EQUIPMENT_PROCUREMENT_LABELS, EQUIPMENT_STATUS_LABELS, EQUIPMENT_STATUS
 import { can } from "@/lib/permissions";
 import { requirePermission } from "@/lib/session";
 import type { EquipmentProcurement } from "@/generated/prisma/enums";
+import { quickEquipmentStatusAction, quickProcurementAction } from "@/modules/equipment/actions";
 import { listEquipment, listUsedEquipmentCategories } from "@/modules/equipment/service";
 
 export const metadata = { title: "ציוד — LabOps" };
@@ -28,6 +30,8 @@ async function EquipmentList({ searchParams }: { searchParams: PageProps<"/equip
     listUsedEquipmentCategories(db, ctx.organization.id),
   ]);
   const filtered = Boolean(q || status || category);
+  const canManage = can(ctx.role, "equipment.manage");
+  const canSetStatus = can(ctx.role, "equipment.returnToService");
 
   return (
     <>
@@ -71,8 +75,8 @@ async function EquipmentList({ searchParams }: { searchParams: PageProps<"/equip
               <Card key={stage} title={`${EQUIPMENT_PROCUREMENT_LABELS[stage]} (${group.length})`}>
                 <ul className="divide-y divide-slate-100">
                   {group.map((e) => (
-                    <li key={e.id}>
-                      <Link href={`/equipment/${e.id}`} className="flex flex-wrap items-center justify-between gap-2 px-1 py-3 hover:bg-slate-50">
+                    <li key={e.id} className="flex flex-wrap items-center gap-2">
+                      <Link href={`/equipment/${e.id}`} className="flex min-w-0 flex-1 basis-64 flex-wrap items-center justify-between gap-2 px-1 py-3 hover:bg-slate-50">
                         <div className="min-w-0">
                           <div className="font-medium">{e.name}</div>
                           <div className="text-sm text-slate-500">
@@ -85,10 +89,18 @@ async function EquipmentList({ searchParams }: { searchParams: PageProps<"/equip
                         {stage === "IN_SERVICE" && (
                           <div className="flex items-center gap-2">
                             {e._count.faultReports > 0 && <Badge tone="amber">{e._count.faultReports} תקלות פתוחות</Badge>}
-                            <Badge tone={EQUIPMENT_STATUS_TONES[e.status]}>{EQUIPMENT_STATUS_LABELS[e.status]}</Badge>
+                            {!canSetStatus && <Badge tone={EQUIPMENT_STATUS_TONES[e.status]}>{EQUIPMENT_STATUS_LABELS[e.status]}</Badge>}
                           </div>
                         )}
                       </Link>
+                      <div className="flex flex-wrap items-center gap-2 pb-3 sm:pb-0">
+                      {stage === "IN_SERVICE" && canSetStatus && (
+                        <QuickSelect action={quickEquipmentStatusAction.bind(null, e.id)} name="status" current={e.status} options={EQUIPMENT_STATUS_LABELS} label={`סטטוס ${e.name}`} />
+                      )}
+                      {canManage && (
+                        <QuickSelect action={quickProcurementAction.bind(null, e.id)} name="procurement" current={e.procurement} options={EQUIPMENT_PROCUREMENT_LABELS} label={`שלב רכש ${e.name}`} />
+                      )}
+                      </div>
                     </li>
                   ))}
                 </ul>

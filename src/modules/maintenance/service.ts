@@ -1,4 +1,5 @@
 import type { PrismaClient } from "@/generated/prisma/client";
+import type { FaultStatus } from "@/generated/prisma/enums";
 import { writeAudit } from "@/lib/audit";
 import { startOfToday } from "@/lib/dates";
 import { OPEN_FAULT_STATUSES } from "@/modules/equipment/service";
@@ -81,6 +82,69 @@ export function updateFault(db: PrismaClient, actor: Actor, id: string, input: F
     });
     return fault;
   });
+}
+
+// One tap "back to working": closes every open fault of the machine as handled
+// (each gets a log entry) and sets the machine itself to "תקין".
+export function markEquipmentFixed(db: PrismaClient, actor: Actor, equipmentId: string, note?: string) {
+  return db.$transaction(async (tx) => {
+    const org = actor.organizationId;
+    const equipment = await tx.equipment.findFirst({ where: { id: equipmentId, organizationId: org, archivedAt: null } });
+    if (!equipment) throw new DomainError("הציוד לא נמצא");
+    const openFaults = await tx.faultReport.findMany({
+      where: { organizationId: org, equipmentId, status: { in: [...OPEN_FAULT_STATUSES] } },
+    });
+    if (openFaults.length === 0 && equipment.status === "OPERATIONAL") return { closedFaults: 0 };
+
+    const now = new Date();
+    const logNote = note ? `סומן כתקין: ${note}` : "סומן כתקין";
+    for (const f of openFaults) {
+      await tx.faultReport.update({ where: { id: f.id }, data: { status: "RESOLVED", resolvedAt: now } });
+      await tx.faultUpdate.create({
+        data: { organizationId: org, faultReportId: f.id, authorId: actor.userId, fromStatus: f.status, toStatus: "RESOLVED", note: logNote },
+      });
+      await writeAudit(tx, {
+        organizationId: org,
+        actorId: actor.userId,
+        action: "fault.update",
+        entityType: "FaultReport",
+        entityId: f.id,
+        details: { from: f.status, to: "RESOLVED", reason: "marked fixed" },
+      });
+    }
+    if (equipment.status !== "OPERATIONAL") {
+      await tx.equipment.update({ where: { id: equipmentId }, data: { status: "OPERATIONAL" } });
+      await writeAudit(tx, {
+        organizationId: org,
+        actorId: actor.userId,
+        action: "equipment.status",
+        entityType: "Equipment",
+        entityId: equipmentId,
+        details: { from: equipment.status, to: "OPERATIONAL", reason: note ?? "marked fixed" },
+      });
+    }
+    return { closedFaults: openFaults.length };
+  });
+}
+
+// List-row status picker. Keeps handler/target date. When the machine's last
+// open fault is closed this way, the machine goes back to "תקין" too.
+export async function changeFaultStatus(db: PrismaClient, actor: Actor, id: string, status: FaultStatus) {
+  const existing = await db.faultReport.findFirst({ where: { id, organizationId: actor.organizationId } });
+  if (!existing) throw new DomainError("התקלה לא נמצאה");
+  await updateFault(db, actor, id, {
+    status,
+    handledBy: existing.handledBy ?? undefined,
+    expectedFixAt: existing.expectedFixAt ?? undefined,
+  });
+  const isDone = status === "RESOLVED" || status === "CLOSED";
+  if (!isDone) return { machineFixed: false };
+  const stillOpen = await db.faultReport.count({
+    where: { organizationId: actor.organizationId, equipmentId: existing.equipmentId, status: { in: [...OPEN_FAULT_STATUSES] } },
+  });
+  if (stillOpen > 0) return { machineFixed: false };
+  await markEquipmentFixed(db, actor, existing.equipmentId);
+  return { machineFixed: true };
 }
 
 function addDays(date: Date, days: number) {
