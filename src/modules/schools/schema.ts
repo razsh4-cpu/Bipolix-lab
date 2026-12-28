@@ -1,26 +1,13 @@
 import { z } from "zod";
 import { PrintRequestStatus } from "@/generated/prisma/enums";
-import { requiredText } from "@/lib/forms";
+import { optionalUrl, requiredText } from "@/lib/forms";
 
 export const SchoolInput = z.object({
   name: requiredText(120),
 });
 export type SchoolInput = z.infer<typeof SchoolInput>;
 
-// A pasted link without "https://" (e.g. "drive.google.com/...") still works.
-const filesUrl = z
-  .string()
-  .max(2000, "עד 2000 תווים")
-  .transform((s) => (/^https?:\/\//i.test(s) ? s : `https://${s}`))
-  .refine((s) => {
-    try {
-      const u = new URL(s);
-      return (u.protocol === "https:" || u.protocol === "http:") && u.hostname.includes(".");
-    } catch {
-      return false;
-    }
-  }, "קישור לא תקין")
-  .optional();
+const filesUrl = optionalUrl;
 
 const quantity = z
   .string()

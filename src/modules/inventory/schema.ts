@@ -1,6 +1,6 @@
 import { z } from "zod";
 import { COLOR_PATTERN } from "@/lib/colors";
-import { optionalText, requiredText } from "@/lib/forms";
+import { optionalText, optionalUrl, requiredText } from "@/lib/forms";
 
 // Quantities travel as strings to keep exact decimal precision (up to 3 places).
 const quantityString = z
@@ -24,6 +24,7 @@ export const InventoryItemInput = z.object({
   // Machines this item serves (spare parts, consumables, filament).
   equipmentIds: z.array(z.string().min(1)).max(50).default([]),
   notes: optionalText(2000),
+  link: optionalUrl,
 });
 export type InventoryItemInput = z.input<typeof InventoryItemInput>;
 

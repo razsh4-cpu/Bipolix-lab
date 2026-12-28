@@ -3,6 +3,7 @@ import { ColorSwatch } from "@/components/color-swatch";
 import { colorName } from "@/lib/colors";
 import { notFound } from "next/navigation";
 import { Suspense } from "react";
+import { ExternalLink } from "@/components/external-link";
 import { Badge, Card, DetailList, EmptyState, LinkButton, ListSkeleton } from "@/components/ui";
 import { db } from "@/lib/db";
 import { formatDateTime } from "@/lib/forms";
@@ -69,6 +70,7 @@ async function ItemDetail({ params }: { params: PageProps<"/inventory/[id]">["pa
                 { label: "מחיר ליחידה", value: item.unitCost ? `₪${Number(item.unitCost)}` : null },
                 { label: "מעבדה", value: item.lab?.name },
                 { label: "הערות", value: item.notes },
+                ...(ctx.isGuest ? [] : [{ label: "קישור", value: item.link && <ExternalLink href={item.link} /> }]),
               ]}
             />
           </Card>

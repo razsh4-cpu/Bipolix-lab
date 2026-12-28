@@ -38,7 +38,8 @@ async function Schedule({ searchParams }: { searchParams: PageProps<"/schedule">
           to: addDays(focus && focus > addDays(today, AGENDA_DAYS) ? focus : today, AGENDA_DAYS),
         }
       : visibleRange(view, date);
-  const activities = await listActivitiesBetween(db, ctx.organization.id, from, to);
+  // Links stay inside the team, like the schools' file links.
+  const activities = (await listActivitiesBetween(db, ctx.organization.id, from, to)).map((a) => (ctx.isGuest ? { ...a, link: null } : a));
   const canEdit = can(ctx.role, "activity.manage");
   const todayKey = toYmd(today);
   const days = daysBetween(from, to);

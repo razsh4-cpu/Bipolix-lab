@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { ExternalLink } from "@/components/external-link";
 import { Badge } from "@/components/ui";
 import type { ActivityRecurrence, ActivityStatus } from "@/generated/prisma/enums";
 import { ACTIVITY_STATUS_LABELS, ACTIVITY_STATUS_TONES } from "@/lib/labels";
@@ -21,6 +22,7 @@ export type CalendarActivity = {
   participants: number | null;
   status: ActivityStatus;
   notes: string | null;
+  link?: string | null;
   recurrence?: ActivityRecurrence;
 };
 
@@ -283,6 +285,7 @@ export function ActivityList({ rows, canEdit, showDate = true }: { rows: Calenda
               {a.participants != null && ` · ${a.participants} משתתפים`}
             </div>
             {a.notes && <p className="mt-1 whitespace-pre-wrap text-sm text-slate-600">{a.notes}</p>}
+            {a.link && <div className="mt-1 text-sm"><ExternalLink href={a.link} /></div>}
           </div>
           <div className="flex items-center gap-2">
             <Badge tone={ACTIVITY_STATUS_TONES[a.status]}>{ACTIVITY_STATUS_LABELS[a.status]}</Badge>

@@ -1,6 +1,6 @@
 import { z } from "zod";
 import { TaskPriority, TaskStatus } from "@/generated/prisma/enums";
-import { optionalDate, optionalText, requiredText } from "@/lib/forms";
+import { optionalDate, optionalText, optionalUrl, requiredText } from "@/lib/forms";
 
 export const TaskInput = z.object({
   title: requiredText(160),
@@ -11,6 +11,7 @@ export const TaskInput = z.object({
   dueDate: optionalDate,
   equipmentId: z.string().optional(),
   notes: optionalText(2000),
+  link: optionalUrl,
 });
 export type TaskInput = z.infer<typeof TaskInput>;
 

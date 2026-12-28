@@ -5,7 +5,7 @@ import { DomainError, type Actor } from "@/modules/types";
 import { expandOccurrences } from "./recurrence";
 import type { ActivityInput } from "./schema";
 
-const EMPTY = { startTime: null, endTime: null, audience: null, participants: null, notes: null, recurrenceUntil: null };
+const EMPTY = { startTime: null, endTime: null, audience: null, participants: null, notes: null, link: null, recurrenceUntil: null };
 
 export function createActivity(db: PrismaClient, actor: Actor, input: ActivityInput) {
   return db.$transaction(async (tx) => {

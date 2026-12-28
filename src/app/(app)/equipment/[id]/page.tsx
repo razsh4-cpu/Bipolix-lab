@@ -2,6 +2,7 @@ import Link from "next/link";
 import { ColorSwatch } from "@/components/color-swatch";
 import { notFound } from "next/navigation";
 import { Suspense } from "react";
+import { ExternalLink } from "@/components/external-link";
 import { Badge, Card, DetailList, EmptyState, LinkButton, ListSkeleton } from "@/components/ui";
 import { db } from "@/lib/db";
 import { formatDate, formatDateTime } from "@/lib/forms";
@@ -70,6 +71,7 @@ async function EquipmentDetail({ params }: { params: PageProps<"/equipment/[id]"
                   { label: "קטגוריה", value: e.category },
                   { label: "דגם", value: e.model },
                   { label: "הערות", value: e.notes },
+                ...(ctx.isGuest ? [] : [{ label: "קישור", value: e.link && <ExternalLink href={e.link} /> }]),
                 ]}
               />
             </Card>
@@ -127,6 +129,7 @@ async function EquipmentDetail({ params }: { params: PageProps<"/equipment/[id]"
                 { label: "טיפול אחרון", value: formatDate(lastMaintenance) },
                 { label: "טיפול הבא", value: nextPlan ? `${formatDate(nextPlan.nextDueAt)} · ${nextPlan.title}` : "—" },
                 { label: "הערות", value: e.notes },
+                  ...(ctx.isGuest ? [] : [{ label: "קישור", value: e.link && <ExternalLink href={e.link} /> }]),
               ]}
             />
           </Card>

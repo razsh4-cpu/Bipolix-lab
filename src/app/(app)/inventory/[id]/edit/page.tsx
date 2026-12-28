@@ -46,6 +46,7 @@ async function EditItem({ params }: { params: PageProps<"/inventory/[id]/edit">[
             storageLocation: item.storageLocation,
             supplier: item.supplier,
             notes: item.notes,
+            link: item.link,
             minStockLevel: item.minStockLevel?.toString() ?? null,
             unitCost: item.unitCost?.toString() ?? null,
             quickStep: item.quickStep.toString(),

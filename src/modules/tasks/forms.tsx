@@ -1,7 +1,7 @@
 "use client";
 
 import { useActionState } from "react";
-import { FormMessage, SelectField, TextAreaField, TextField } from "@/components/form-fields";
+import { FormMessage, LinkField, SelectField, TextAreaField, TextField } from "@/components/form-fields";
 import { BUTTON_PRIMARY, BUTTON_SECONDARY } from "@/components/ui";
 import type { TaskPriority, TaskStatus } from "@/generated/prisma/enums";
 import { initialActionState, toDateInput, type ActionState } from "@/lib/forms";
@@ -18,6 +18,7 @@ type Task = {
   dueDate: Date | null;
   equipmentId: string | null;
   notes: string | null;
+  link: string | null;
 };
 
 export function TaskForm({
@@ -64,6 +65,7 @@ export function TaskForm({
       </div>
       <TextAreaField name="description" label="תיאור" state={state} defaultValue={v(task?.description)} />
       <TextAreaField name="notes" label="הערות" state={state} rows={2} defaultValue={v(task?.notes)} />
+      <LinkField state={state} defaultValue={task?.link} hint="למשל דף המוצר לרכישה, מדריך או תיקייה ב־Google Drive" />
       <button type="submit" disabled={pending} className={`${BUTTON_PRIMARY} w-full sm:w-auto`}>
         {pending ? "שומר…" : submitLabel}
       </button>

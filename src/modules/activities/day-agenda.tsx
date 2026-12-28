@@ -1,6 +1,7 @@
 "use client";
 
 import Link from "next/link";
+import { ExternalLink } from "@/components/external-link";
 import { useEffect, useMemo, useRef } from "react";
 import type { ActivityStatus } from "@/generated/prisma/enums";
 import { WEEKDAY_SHORT, startOfWeek, toYmd, viewTitle } from "./calendar";
@@ -92,10 +93,16 @@ export function DayAgenda({
                     </>
                   );
                   const cls = `block rounded-lg px-3 py-2 shadow-sm ${CARD[a.status]}`;
-                  return canEdit ? (
-                    <Link key={a.id} href={`/schedule/${a.id}/edit`} className={cls}>{content}</Link>
+                  const card = canEdit ? (
+                    <Link href={`/schedule/${a.id}/edit`} className={cls}>{content}</Link>
                   ) : (
-                    <div key={a.id} className={cls}>{content}</div>
+                    <div className={cls}>{content}</div>
+                  );
+                  return (
+                    <div key={a.id}>
+                      {card}
+                      {a.link && <div className="mt-1 px-1 text-sm"><ExternalLink href={a.link} /></div>}
+                    </div>
                   );
                 })}
               </div>

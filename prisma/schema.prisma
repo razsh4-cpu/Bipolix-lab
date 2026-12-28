@@ -207,6 +207,8 @@ model Equipment {
   purchaseDate       DateTime?            @db.Date
   warrantyExpiresAt  DateTime?            @db.Date
   notes              String?
+  // Optional web link (product page, Drive folder, guide).
+  link               String?
   safetyInstructions String?
   archivedAt         DateTime?
   createdAt          DateTime             @default(now())
@@ -387,6 +389,8 @@ model InventoryItem {
   // Amount added/removed by one tap on the quick-entry screen.
   quickStep       Decimal   @default(1) @db.Decimal(12, 3)
   notes           String?
+  // Optional web link (product page, Drive folder, guide).
+  link            String?
   archivedAt      DateTime?
   createdAt       DateTime  @default(now())
   updatedAt       DateTime  @updatedAt
@@ -452,6 +456,8 @@ model Task {
   dueDate        DateTime?    @db.Date
   equipmentId    String?
   notes          String?
+  // Optional web link (product page, Drive folder, guide).
+  link           String?
   createdById    String
   completedAt    DateTime?
   createdAt      DateTime     @default(now())
@@ -655,6 +661,8 @@ model Activity {
   participants    Int?
   status          ActivityStatus     @default(PLANNED)
   notes           String?
+  // Optional web link (product page, Drive folder, guide).
+  link            String?
   recurrence      ActivityRecurrence @default(NONE)
   // Last day a repeating activity occurs (inclusive); null = no end.
   recurrenceUntil DateTime?          @db.Date
@@ -774,6 +782,8 @@ model Development {
   organizationId String
   title          String
   description    String?
+  // Optional web link (product page, Drive folder, guide).
+  link           String?
   status         DevelopmentStatus @default(IN_PROGRESS)
   owner          String?
   targetDate     DateTime?         @db.Date

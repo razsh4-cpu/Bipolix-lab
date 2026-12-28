@@ -1,6 +1,6 @@
 import { z } from "zod";
 import { ActivityRecurrence, ActivityStatus } from "@/generated/prisma/enums";
-import { optionalDate, optionalText, requiredDate, requiredText } from "@/lib/forms";
+import { optionalDate, optionalText, optionalUrl, requiredDate, requiredText } from "@/lib/forms";
 
 const time = z.string().regex(/^([01]\d|2[0-3]):[0-5]\d$/, "שעה בפורמט 09:30").optional();
 
@@ -15,6 +15,7 @@ export const ActivityInput = z
     participants: z.coerce.number({ error: "מספר" }).int("מספר שלם").min(0).max(10000).optional(),
     status: z.enum(ActivityStatus, { error: "סטטוס לא תקין" }).default("PLANNED"),
     notes: optionalText(2000),
+    link: optionalUrl,
     recurrence: z.enum(ActivityRecurrence, { error: "בחירה לא תקינה" }).default("NONE"),
     recurrenceUntil: optionalDate,
   })

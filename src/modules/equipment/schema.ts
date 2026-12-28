@@ -1,6 +1,6 @@
 import { z } from "zod";
 import { EquipmentProcurement, EquipmentStatus } from "@/generated/prisma/enums";
-import { optionalDate, optionalText, requiredText } from "@/lib/forms";
+import { optionalDate, optionalText, optionalUrl, requiredText } from "@/lib/forms";
 
 const EquipmentFields = z.object({
   name: requiredText(120),
@@ -14,6 +14,7 @@ const EquipmentFields = z.object({
   purchaseDate: optionalDate,
   warrantyExpiresAt: optionalDate,
   notes: optionalText(2000),
+  link: optionalUrl,
   safetyInstructions: optionalText(4000),
 });
 

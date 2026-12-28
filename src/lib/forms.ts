@@ -22,6 +22,21 @@ export function formToObject(formData: FormData) {
 
 export const optionalText = (max = 500) => z.string().max(max, `עד ${max} תווים`).optional();
 
+// A pasted web link. One without "https://" (e.g. "drive.google.com/...") still works.
+export const optionalUrl = z
+  .string()
+  .max(2000, "עד 2000 תווים")
+  .transform((s) => (/^https?:\/\//i.test(s) ? s : `https://${s}`))
+  .refine((s) => {
+    try {
+      const u = new URL(s);
+      return (u.protocol === "https:" || u.protocol === "http:") && u.hostname.includes(".");
+    } catch {
+      return false;
+    }
+  }, "קישור לא תקין")
+  .optional();
+
 export const requiredText = (max = 200) =>
   z.string({ error: "שדה חובה" }).min(1, "שדה חובה").max(max, `עד ${max} תווים`);
 

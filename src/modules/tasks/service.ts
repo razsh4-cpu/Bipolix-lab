@@ -92,6 +92,7 @@ export function updateTask(db: PrismaClient, actor: Actor, id: string, input: Ta
         dueDate: null,
         equipmentId: null,
         notes: null,
+        link: null,
         ...input,
         completedAt: input.status === "COMPLETED" ? (existing.completedAt ?? new Date()) : null,
       },
