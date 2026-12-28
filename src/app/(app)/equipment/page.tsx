@@ -76,7 +76,7 @@ async function EquipmentList({ searchParams }: { searchParams: PageProps<"/equip
                 <ul className="divide-y divide-slate-100">
                   {group.map((e) => (
                     <li key={e.id} className="flex flex-wrap items-center gap-2">
-                      <Link href={`/equipment/${e.id}`} className="flex min-w-0 flex-1 flex-wrap items-center justify-between gap-2 px-1 py-3 hover:bg-slate-50">
+                      <Link href={`/equipment/${e.id}`} className="flex min-w-0 flex-1 basis-64 flex-wrap items-center justify-between gap-2 px-1 py-3 hover:bg-slate-50">
                         <div className="min-w-0">
                           <div className="font-medium">{e.name}</div>
                           <div className="text-sm text-slate-500">
@@ -93,12 +93,14 @@ async function EquipmentList({ searchParams }: { searchParams: PageProps<"/equip
                           </div>
                         )}
                       </Link>
+                      <div className="flex flex-wrap items-center gap-2 pb-3 sm:pb-0">
                       {stage === "IN_SERVICE" && canSetStatus && (
                         <QuickSelect action={quickEquipmentStatusAction.bind(null, e.id)} name="status" current={e.status} options={EQUIPMENT_STATUS_LABELS} label={`סטטוס ${e.name}`} />
                       )}
-                      {stage !== "IN_SERVICE" && canManage && (
+                      {canManage && (
                         <QuickSelect action={quickProcurementAction.bind(null, e.id)} name="procurement" current={e.procurement} options={EQUIPMENT_PROCUREMENT_LABELS} label={`שלב רכש ${e.name}`} />
                       )}
+                      </div>
                     </li>
                   ))}
                 </ul>

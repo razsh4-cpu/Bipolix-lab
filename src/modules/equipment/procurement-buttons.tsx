@@ -11,7 +11,10 @@ const NEXT_PROCUREMENT: Partial<Record<EquipmentProcurement, { to: EquipmentProc
 const OTHER_STAGES: Record<EquipmentProcurement, { to: EquipmentProcurement; label: string }[]> = {
   TO_ORDER: [{ to: "IN_SERVICE", label: "כבר הגיע ← ציוד קיים" }],
   ON_ORDER: [{ to: "TO_ORDER", label: "בוטלה ההזמנה ← נדרש לרכישה" }],
-  IN_SERVICE: [],
+  IN_SERVICE: [
+    { to: "ON_ORDER", label: "בהזמנה – ממתין לאספקה" },
+    { to: "TO_ORDER", label: "נדרש לרכישה" },
+  ],
 };
 
 // Card body on the item page: the next stage first, then the other moves.

@@ -53,7 +53,7 @@ async function TaskList({ searchParams }: { searchParams: PageProps<"/tasks">["s
           <ul className="divide-y divide-slate-100">
             {tasks.map((t) => (
               <li key={t.id} className="flex flex-wrap items-center gap-2">
-                <Link href={`/tasks/${t.id}`} className="flex min-w-0 flex-1 flex-wrap items-center justify-between gap-2 px-1 py-3 hover:bg-slate-50">
+                <Link href={`/tasks/${t.id}`} className="flex min-w-0 flex-1 basis-64 flex-wrap items-center justify-between gap-2 px-1 py-3 hover:bg-slate-50">
                   <div className="min-w-0">
                     <div className="font-medium">{t.title}</div>
                     <div className="text-sm text-slate-500">

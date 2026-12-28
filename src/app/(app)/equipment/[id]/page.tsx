@@ -238,7 +238,7 @@ async function EquipmentDetail({ params }: { params: PageProps<"/equipment/[id]"
         </div>
 
         <div className="space-y-4">
-          {e.procurement !== "IN_SERVICE" && can(ctx.role, "equipment.manage") && (
+          {can(ctx.role, "equipment.manage") && (
             <Card title="עדכון שלב רכש">
               <ProcurementStageButtons id={e.id} current={e.procurement} />
             </Card>

@@ -48,7 +48,7 @@ async function Overview({ searchParams }: { searchParams: PageProps<"/maintenanc
               <ul className="divide-y divide-slate-100">
                 {faults.map((f) => (
                   <li key={f.id} className="flex flex-wrap items-center gap-2">
-                    <Link href={`/maintenance/faults/${f.id}`} className="block min-w-0 flex-1 px-1 py-3 hover:bg-slate-50">
+                    <Link href={`/maintenance/faults/${f.id}`} className="block min-w-0 flex-1 basis-64 px-1 py-3 hover:bg-slate-50">
                       <div className="flex flex-wrap items-center gap-2">
                         <span className="font-medium">{f.equipment.name}</span>
                         <Badge tone={FAULT_SEVERITY_TONES[f.severity]}>{FAULT_SEVERITY_LABELS[f.severity]}</Badge>
