@@ -18,6 +18,10 @@ export function listSchoolsWithRequests(db: PrismaClient, organizationId: string
         orderBy: { createdAt: "asc" },
         select: { id: true, description: true, quantity: true, filesUrl: true, status: true, createdAt: true, updatedAt: true },
       },
+      printFiles: {
+        orderBy: [{ createdAt: "asc" }, { fileName: "asc" }],
+        select: { id: true, fileName: true, sizeBytes: true, printedAt: true, createdAt: true },
+      },
     },
   });
 }
@@ -113,5 +117,66 @@ export function setPrintRequestStatus(db: PrismaClient, actor: Actor, id: string
       entityId: id,
       details: { from: existing.status, to: status },
     });
+  });
+}
+
+export type NewPrintFile = { fileName: string; blobPathname: string; contentType: string; sizeBytes: number };
+
+export function getPrintFile(db: PrismaClient, organizationId: string, id: string) {
+  return db.printFile.findFirst({ where: { id, organizationId } });
+}
+
+export function addPrintFiles(db: PrismaClient, actor: Actor, schoolId: string, files: NewPrintFile[]) {
+  return db.$transaction(async (tx) => {
+    await assertSchool(tx, actor.organizationId, schoolId);
+    for (const file of files) {
+      const created = await tx.printFile.create({
+        data: { ...file, schoolId, organizationId: actor.organizationId, uploadedById: actor.userId },
+      });
+      await writeAudit(tx, {
+        organizationId: actor.organizationId,
+        actorId: actor.userId,
+        action: "printFile.create",
+        entityType: "PrintFile",
+        entityId: created.id,
+        details: { schoolId, fileName: file.fileName },
+      });
+    }
+  });
+}
+
+// The check mark next to a file: printed or not yet.
+export function setPrintFilePrinted(db: PrismaClient, actor: Actor, id: string, printed: boolean) {
+  return db.$transaction(async (tx) => {
+    const existing = await tx.printFile.findFirst({ where: { id, organizationId: actor.organizationId } });
+    if (!existing) throw new DomainError("הקובץ לא נמצא");
+    if (Boolean(existing.printedAt) === printed) return;
+    await tx.printFile.update({ where: { id }, data: { printedAt: printed ? new Date() : null } });
+    await writeAudit(tx, {
+      organizationId: actor.organizationId,
+      actorId: actor.userId,
+      action: "printFile.update",
+      entityType: "PrintFile",
+      entityId: id,
+      details: { printed },
+    });
+  });
+}
+
+// Returns the storage path so the caller can remove the file itself.
+export function deletePrintFile(db: PrismaClient, actor: Actor, id: string) {
+  return db.$transaction(async (tx) => {
+    const existing = await tx.printFile.findFirst({ where: { id, organizationId: actor.organizationId } });
+    if (!existing) throw new DomainError("הקובץ לא נמצא");
+    await tx.printFile.delete({ where: { id } });
+    await writeAudit(tx, {
+      organizationId: actor.organizationId,
+      actorId: actor.userId,
+      action: "printFile.delete",
+      entityType: "PrintFile",
+      entityId: id,
+      details: { schoolId: existing.schoolId, fileName: existing.fileName },
+    });
+    return existing.blobPathname;
   });
 }

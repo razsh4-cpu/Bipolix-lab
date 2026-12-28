@@ -7,7 +7,16 @@ import { formatDate } from "@/lib/forms";
 import { PRINT_REQUEST_STATUS_LABELS, PRINT_REQUEST_STATUS_TONES } from "@/lib/labels";
 import { can } from "@/lib/permissions";
 import { requirePermission } from "@/lib/session";
-import { setPrintRequestStatusAction } from "@/modules/schools/actions";
+import { blobConfigured } from "@/lib/blob";
+import { addPrintFilesAction, deletePrintFileAction, setPrintFilePrintedAction, setPrintRequestStatusAction } from "@/modules/schools/actions";
+import { formatFileSize, printFileExtension } from "@/modules/schools/print-files";
+
+// "גלגל.stl" → "גלגל": the extension is shown as a tag so Hebrew names don't flip it.
+function baseName(fileName: string) {
+  const dot = fileName.lastIndexOf(".");
+  return dot > 0 ? fileName.slice(0, dot) : fileName;
+}
+import { DeletePrintFileButton, PrintFileUpload } from "@/modules/schools/print-file-upload";
 import { listSchoolsWithRequests, PRINT_REQUEST_STATUS_ORDER } from "@/modules/schools/service";
 
 export const metadata = { title: "בתי ספר — LabOps" };
@@ -53,18 +62,114 @@ function RequestRow({ r, canManage, showLinks }: { r: Request; canManage: boolea
   );
 }
 
+type PrintFile = Awaited<ReturnType<typeof listSchoolsWithRequests>>[number]["printFiles"][number];
+
+function CheckMark({ printed }: { printed: boolean }) {
+  return (
+    <span
+      aria-hidden
+      className={`flex h-6 w-6 shrink-0 items-center justify-center rounded-md border-2 text-sm font-bold ${
+        printed ? "border-green-600 bg-green-600 text-white" : "border-slate-400 bg-white text-transparent"
+      }`}
+    >
+      ✓
+    </span>
+  );
+}
+
+function PrintFileRow({ f, index, canManage, showLinks }: { f: PrintFile; index: number; canManage: boolean; showLinks: boolean }) {
+  const printed = Boolean(f.printedAt);
+  const ext = printFileExtension(f.fileName);
+  const label = printed ? `סימון "${f.fileName}" כלא הודפס` : `סימון "${f.fileName}" כהודפס`;
+  return (
+    <li className="flex items-center gap-3 py-2">
+      {canManage ? (
+        <form action={setPrintFilePrintedAction.bind(null, f.id, !printed)}>
+          <button type="submit" aria-label={label} title={label} className="block rounded-md focus-visible:outline-2 focus-visible:outline-blue-600">
+            <CheckMark printed={printed} />
+          </button>
+        </form>
+      ) : (
+        <span title={printed ? "הודפס" : "טרם הודפס"}>
+          <CheckMark printed={printed} />
+        </span>
+      )}
+      <span className="w-6 shrink-0 text-xs text-slate-400">{index}.</span>
+      <div className="min-w-0 flex-1">
+        <p className="flex min-w-0 items-center gap-2" title={f.fileName}>
+          <span className={`truncate font-medium ${printed ? "text-slate-500" : ""}`} dir="auto">{baseName(f.fileName)}</span>
+          {ext && <span className="shrink-0 rounded bg-slate-100 px-1.5 py-0.5 text-[10px] font-semibold uppercase text-slate-600" dir="ltr">{ext}</span>}
+        </p>
+        <p className="text-xs text-slate-500">
+          {printed ? <span className="text-green-700">הודפס {formatDate(f.printedAt)}</span> : "טרם הודפס"}
+          {" · "}
+          {formatFileSize(f.sizeBytes)} · הועלה {formatDate(f.createdAt)}
+        </p>
+      </div>
+      {showLinks && (
+        <a href={`/api/schools/files/${f.id}`} className="text-sm text-blue-700 underline" download>
+          הורדה
+        </a>
+      )}
+      {canManage && <DeletePrintFileButton fileName={f.fileName} action={deletePrintFileAction.bind(null, f.id)} />}
+    </li>
+  );
+}
+
+function PrintFiles({
+  organizationId,
+  schoolId,
+  files,
+  canManage,
+  showLinks,
+  uploadsOn,
+}: {
+  organizationId: string;
+  schoolId: string;
+  files: PrintFile[];
+  canManage: boolean;
+  showLinks: boolean;
+  uploadsOn: boolean;
+}) {
+  const printed = files.filter((f) => f.printedAt).length;
+  if (!canManage && files.length === 0) return null;
+  return (
+    <div className="mt-3 border-t border-slate-100 pt-3">
+      <h3 className="mb-2 text-sm font-semibold text-slate-700">
+        קבצי הדפסה{files.length > 0 && <span className="font-normal text-slate-500"> · הודפסו {printed} מתוך {files.length}</span>}
+      </h3>
+      {canManage &&
+        (uploadsOn ? (
+          <PrintFileUpload organizationId={organizationId} schoolId={schoolId} action={addPrintFilesAction.bind(null, schoolId)} />
+        ) : (
+          <p className="mb-3 rounded-lg bg-amber-50 p-3 text-sm text-amber-900">
+            העלאת קבצים תופעל אחרי חיבור אחסון קבצים (Vercel Blob) לפרויקט.
+          </p>
+        ))}
+      {files.length === 0 ? (
+        <p className="text-sm text-slate-500">עדיין לא הועלו קבצים.</p>
+      ) : (
+        <ol className="divide-y divide-slate-100">
+          {files.map((f, i) => <PrintFileRow key={f.id} f={f} index={i + 1} canManage={canManage} showLinks={showLinks} />)}
+        </ol>
+      )}
+    </div>
+  );
+}
+
 async function Schools() {
   const ctx = await requirePermission("school.view");
   const schools = await listSchoolsWithRequests(db, ctx.organization.id);
   const canManage = !ctx.isGuest && can(ctx.role, "school.manage");
   // Links to the schools' files are for signed-in staff, not the public view.
   const showLinks = !ctx.isGuest;
+  const uploadsOn = blobConfigured();
   const rank = (s: PrintRequestStatus) => PRINT_REQUEST_STATUS_ORDER.indexOf(s);
 
   return (
     <>
       <PageHeader title="בתי ספר — בקשות הדפסה" actions={canManage && <LinkButton href="/schools/new" variant="secondary">בית ספר חדש</LinkButton>} />
-      <p className="-mt-2 mb-4 text-sm text-slate-600">מה כל בית ספר צריך שנדפיס עבורו, קישור לקבצים ומצב ההדפסה.</p>
+      <p className="-mt-2 mb-4 text-sm text-slate-600">מה כל בית ספר צריך שנדפיס עבורו, קבצי ההדפסה שלו ומה כבר הודפס.</p>
       {schools.length === 0 ? (
         <EmptyState>
           עדיין לא נוספו בתי ספר.
@@ -104,6 +209,14 @@ async function Schools() {
                       </ul>
                     </details>
                   )}
+                  <PrintFiles
+                    organizationId={ctx.organization.id}
+                    schoolId={school.id}
+                    files={school.printFiles}
+                    canManage={canManage}
+                    showLinks={showLinks}
+                    uploadsOn={uploadsOn}
+                  />
                 </Card>
               </section>
             );

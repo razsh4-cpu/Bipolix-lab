@@ -38,11 +38,12 @@ model User {
   auditLogs          AuditLog[]
   bridgeTokens       BridgeToken[]
   invitations        Invitation[]
-  passwordResetLinks PasswordResetLink[] @relation("PasswordResetFor")
-  createdResetLinks  PasswordResetLink[] @relation("PasswordResetCreatedBy")
+  passwordResetLinks PasswordResetLink[]    @relation("PasswordResetFor")
+  createdResetLinks  PasswordResetLink[]    @relation("PasswordResetCreatedBy")
   suggestions        Suggestion[]
   developments       Development[]
   printRequests      PrintRequest[]
+  printFiles         PrintFile[]
   loadedMaterials    LoadedMaterial[]
 
   @@map("user")
@@ -139,6 +140,7 @@ model Organization {
   developments            Development[]
   schools                 School[]
   printRequests           PrintRequest[]
+  printFiles              PrintFile[]
   inventoryItemEquipments InventoryItemEquipment[]
   activities              Activity[]
   loadedMaterials         LoadedMaterial[]
@@ -795,6 +797,7 @@ model School {
 
   organization  Organization   @relation(fields: [organizationId], references: [id], onDelete: Restrict)
   printRequests PrintRequest[]
+  printFiles    PrintFile[]
 
   @@unique([organizationId, name])
 }
@@ -824,4 +827,25 @@ model PrintRequest {
   createdBy    User         @relation(fields: [createdById], references: [id], onDelete: Restrict)
 
   @@index([organizationId, schoolId, status])
+}
+
+// A 3D file (e.g. an STL exported from Tinkercad) a school sent for printing.
+// The file itself lives in the private Blob store under blobPathname.
+model PrintFile {
+  id             String    @id @default(cuid())
+  organizationId String
+  schoolId       String
+  fileName       String
+  blobPathname   String    @unique
+  contentType    String
+  sizeBytes      Int
+  printedAt      DateTime?
+  uploadedById   String
+  createdAt      DateTime  @default(now())
+
+  organization Organization @relation(fields: [organizationId], references: [id], onDelete: Restrict)
+  school       School       @relation(fields: [schoolId], references: [id], onDelete: Restrict)
+  uploadedBy   User         @relation(fields: [uploadedById], references: [id], onDelete: Restrict)
+
+  @@index([organizationId, schoolId])
 }
