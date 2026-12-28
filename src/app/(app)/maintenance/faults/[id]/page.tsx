@@ -14,7 +14,9 @@ import {
 } from "@/lib/labels";
 import { can } from "@/lib/permissions";
 import { requirePermission } from "@/lib/session";
-import { updateFaultAction } from "@/modules/maintenance/actions";
+import { OPEN_FAULT_STATUSES } from "@/modules/equipment/service";
+import { markEquipmentFixedAction, updateFaultAction } from "@/modules/maintenance/actions";
+import { MarkFixedForm } from "@/modules/maintenance/mark-fixed-form";
 import { FaultUpdateForm } from "@/modules/maintenance/forms";
 import { getFault } from "@/modules/maintenance/service";
 
@@ -23,6 +25,13 @@ async function FaultDetail({ params }: { params: PageProps<"/maintenance/faults/
   const { id } = await params;
   const f = await getFault(db, ctx.organization.id, id);
   if (!f) notFound();
+  const isOpen = (OPEN_FAULT_STATUSES as readonly string[]).includes(f.status);
+  const canMarkFixed = can(ctx.role, "equipment.returnToService") && (isOpen || f.equipment.status !== "OPERATIONAL");
+  const openFaultsOnMachine = canMarkFixed
+    ? await db.faultReport.count({
+        where: { organizationId: ctx.organization.id, equipmentId: f.equipment.id, status: { in: [...OPEN_FAULT_STATUSES] } },
+      })
+    : 0;
 
   return (
     <>
@@ -96,11 +105,18 @@ async function FaultDetail({ params }: { params: PageProps<"/maintenance/faults/
             )}
           </Card>
         </div>
-        {can(ctx.role, "fault.manage") && (
-          <div>
+        {(canMarkFixed || can(ctx.role, "fault.manage")) && (
+          <div className="space-y-4">
+            {canMarkFixed && (
+              <Card title="התקלה טופלה?">
+                <MarkFixedForm action={markEquipmentFixedAction.bind(null, f.equipment.id)} openFaults={openFaultsOnMachine} />
+              </Card>
+            )}
+            {can(ctx.role, "fault.manage") && (
             <Card title="עדכון טיפול">
               <FaultUpdateForm action={updateFaultAction.bind(null, f.id)} current={f} />
             </Card>
+            )}
           </div>
         )}
       </div>

@@ -24,7 +24,7 @@ export function EquipmentStatusForm({
           יש תקלה קריטית פתוחה. החזרה לפעילות רק אחרי בדיקה של גורם מוסמך.
         </p>
       )}
-      <SelectField name="status" label="סטטוס" state={state} defaultValue={current} options={options(EQUIPMENT_STATUS_LABELS)} />
+      <SelectField key={current} name="status" label="סטטוס" state={state} defaultValue={current} options={options(EQUIPMENT_STATUS_LABELS)} />
       <TextField name="reason" label="סיבה (נשמרת ביומן)" state={state} />
       <FormMessage state={state} />
       <button type="submit" disabled={pending} className={BUTTON_SECONDARY}>

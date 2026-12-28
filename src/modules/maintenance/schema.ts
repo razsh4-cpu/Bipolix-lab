@@ -17,6 +17,8 @@ export const FaultUpdateInput = z.object({
 });
 export type FaultUpdateInput = z.infer<typeof FaultUpdateInput>;
 
+export const MarkFixedInput = z.object({ note: optionalText(500) });
+
 export const MaintenanceRecordInput = z.object({
   equipmentId: z.string({ error: "יש לבחור ציוד" }).min(1, "יש לבחור ציוד"),
   faultReportId: z.string().optional(),

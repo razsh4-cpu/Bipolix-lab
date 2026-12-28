@@ -23,7 +23,10 @@ import { can } from "@/lib/permissions";
 import { requirePermission } from "@/lib/session";
 import { changeEquipmentStatusAction } from "@/modules/equipment/actions";
 import { getEquipment, OPEN_FAULT_STATUSES } from "@/modules/equipment/service";
+import { ProcurementStageButtons } from "@/modules/equipment/procurement-buttons";
 import { EquipmentStatusForm } from "@/modules/equipment/status-form";
+import { markEquipmentFixedAction } from "@/modules/maintenance/actions";
+import { MarkFixedForm } from "@/modules/maintenance/mark-fixed-form";
 import { listInventory } from "@/modules/inventory/service";
 import { LoadedMaterialsCard } from "@/modules/loaded/loaded-card";
 import { listProcedures } from "@/modules/procedures/service";
@@ -59,15 +62,26 @@ async function EquipmentDetail({ params }: { params: PageProps<"/equipment/[id]"
             <LinkButton href={`/equipment/${e.id}/edit`} variant="secondary">עריכה</LinkButton>
           )}
         </div>
-        <Card title="פרטים לרכישה">
-          <DetailList
-            items={[
-              { label: "קטגוריה", value: e.category },
-              { label: "דגם", value: e.model },
-              { label: "הערות", value: e.notes },
-            ]}
-          />
-        </Card>
+        <div className="grid gap-4 lg:grid-cols-3">
+          <div className="lg:col-span-2">
+            <Card title="פרטים לרכישה">
+              <DetailList
+                items={[
+                  { label: "קטגוריה", value: e.category },
+                  { label: "דגם", value: e.model },
+                  { label: "הערות", value: e.notes },
+                ]}
+              />
+            </Card>
+          </div>
+          {can(ctx.role, "equipment.manage") && (
+            <div>
+              <Card title="עדכון שלב רכש">
+                <ProcurementStageButtons id={e.id} current={e.procurement} />
+              </Card>
+            </div>
+          )}
+        </div>
       </>
     );
   }
@@ -224,6 +238,18 @@ async function EquipmentDetail({ params }: { params: PageProps<"/equipment/[id]"
         </div>
 
         <div className="space-y-4">
+          {e.procurement !== "IN_SERVICE" && can(ctx.role, "equipment.manage") && (
+            <Card title="עדכון שלב רכש">
+              <ProcurementStageButtons id={e.id} current={e.procurement} />
+            </Card>
+          )}
+
+          {can(ctx.role, "equipment.returnToService") && (openFaults.length > 0 || e.status !== "OPERATIONAL") && (
+            <Card title="התקלה טופלה?">
+              <MarkFixedForm action={markEquipmentFixedAction.bind(null, e.id)} openFaults={openFaults.length} />
+            </Card>
+          )}
+
           {can(ctx.role, "equipment.returnToService") && (
             <Card title="שינוי סטטוס">
               <EquipmentStatusForm

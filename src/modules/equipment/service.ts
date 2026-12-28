@@ -1,5 +1,5 @@
 import type { Prisma, PrismaClient } from "@/generated/prisma/client";
-import type { EquipmentStatus } from "@/generated/prisma/enums";
+import type { EquipmentProcurement, EquipmentStatus } from "@/generated/prisma/enums";
 import { writeAudit } from "@/lib/audit";
 import { DEFAULT_EQUIPMENT_CATEGORIES } from "@/lib/labels";
 import { DomainError, type Actor } from "@/modules/types";
@@ -141,6 +141,25 @@ export function changeEquipmentStatus(db: PrismaClient, actor: Actor, id: string
       entityType: "Equipment",
       entityId: id,
       details: { from: existing.status, to: change.status, reason: change.reason ?? null },
+    });
+    return equipment;
+  });
+}
+
+// Quick move between purchasing stages (נדרש לרכישה → בהזמנה → ציוד קיים).
+export function changeEquipmentProcurement(db: PrismaClient, actor: Actor, id: string, procurement: EquipmentProcurement) {
+  return db.$transaction(async (tx) => {
+    const existing = await tx.equipment.findFirst({ where: { id, organizationId: actor.organizationId, archivedAt: null } });
+    if (!existing) throw new DomainError("הציוד לא נמצא");
+    if (existing.procurement === procurement) return existing;
+    const equipment = await tx.equipment.update({ where: { id }, data: { procurement } });
+    await writeAudit(tx, {
+      organizationId: actor.organizationId,
+      actorId: actor.userId,
+      action: "equipment.procurement",
+      entityType: "Equipment",
+      entityId: id,
+      details: { from: existing.procurement, to: procurement },
     });
     return equipment;
   });

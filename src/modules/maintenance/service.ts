@@ -83,6 +83,49 @@ export function updateFault(db: PrismaClient, actor: Actor, id: string, input: F
   });
 }
 
+// One tap "back to working": closes every open fault of the machine as handled
+// (each gets a log entry) and sets the machine itself to "תקין".
+export function markEquipmentFixed(db: PrismaClient, actor: Actor, equipmentId: string, note?: string) {
+  return db.$transaction(async (tx) => {
+    const org = actor.organizationId;
+    const equipment = await tx.equipment.findFirst({ where: { id: equipmentId, organizationId: org, archivedAt: null } });
+    if (!equipment) throw new DomainError("הציוד לא נמצא");
+    const openFaults = await tx.faultReport.findMany({
+      where: { organizationId: org, equipmentId, status: { in: [...OPEN_FAULT_STATUSES] } },
+    });
+    if (openFaults.length === 0 && equipment.status === "OPERATIONAL") return { closedFaults: 0 };
+
+    const now = new Date();
+    const logNote = note ? `סומן כתקין: ${note}` : "סומן כתקין";
+    for (const f of openFaults) {
+      await tx.faultReport.update({ where: { id: f.id }, data: { status: "RESOLVED", resolvedAt: now } });
+      await tx.faultUpdate.create({
+        data: { organizationId: org, faultReportId: f.id, authorId: actor.userId, fromStatus: f.status, toStatus: "RESOLVED", note: logNote },
+      });
+      await writeAudit(tx, {
+        organizationId: org,
+        actorId: actor.userId,
+        action: "fault.update",
+        entityType: "FaultReport",
+        entityId: f.id,
+        details: { from: f.status, to: "RESOLVED", reason: "marked fixed" },
+      });
+    }
+    if (equipment.status !== "OPERATIONAL") {
+      await tx.equipment.update({ where: { id: equipmentId }, data: { status: "OPERATIONAL" } });
+      await writeAudit(tx, {
+        organizationId: org,
+        actorId: actor.userId,
+        action: "equipment.status",
+        entityType: "Equipment",
+        entityId: equipmentId,
+        details: { from: equipment.status, to: "OPERATIONAL", reason: note ?? "marked fixed" },
+      });
+    }
+    return { closedFaults: openFaults.length };
+  });
+}
+
 function addDays(date: Date, days: number) {
   const d = new Date(date);
   d.setUTCDate(d.getUTCDate() + days);

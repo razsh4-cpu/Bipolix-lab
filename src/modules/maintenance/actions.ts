@@ -7,8 +7,8 @@ import { formToObject, validationError, type ActionState } from "@/lib/forms";
 import type { Permission } from "@/lib/permissions";
 import { requirePermission } from "@/lib/session";
 import { DomainError } from "@/modules/types";
-import { FaultReportInput, FaultUpdateInput, MaintenancePlanInput, MaintenanceRecordInput } from "./schema";
-import { createMaintenancePlan, deactivateMaintenancePlan, recordMaintenance, reportFault, updateFault } from "./service";
+import { FaultReportInput, FaultUpdateInput, MaintenancePlanInput, MaintenanceRecordInput, MarkFixedInput } from "./schema";
+import { createMaintenancePlan, deactivateMaintenancePlan, markEquipmentFixed, recordMaintenance, reportFault, updateFault } from "./service";
 
 async function actor(permission: Permission) {
   const ctx = await requirePermission(permission);
@@ -44,6 +44,19 @@ export async function updateFaultAction(id: string, _prev: ActionState, formData
   }
   refresh();
   return { ok: true, message: "התקלה עודכנה" };
+}
+
+export async function markEquipmentFixedAction(equipmentId: string, _prev: ActionState, formData: FormData): Promise<ActionState> {
+  const who = await actor("equipment.returnToService");
+  const parsed = MarkFixedInput.safeParse(formToObject(formData));
+  if (!parsed.success) return validationError(parsed.error, formData);
+  try {
+    await markEquipmentFixed(db, who, equipmentId, parsed.data.note);
+  } catch (error) {
+    return domainFailure(error);
+  }
+  refresh();
+  return { ok: true, message: "הציוד סומן כתקין" };
 }
 
 export async function recordMaintenanceAction(_prev: ActionState, formData: FormData): Promise<ActionState> {

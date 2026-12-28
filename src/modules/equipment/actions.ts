@@ -7,7 +7,8 @@ import { formToObject, validationError, type ActionState } from "@/lib/forms";
 import { requirePermission } from "@/lib/session";
 import { DomainError } from "@/modules/types";
 import { EquipmentInput, EquipmentStatusChange } from "./schema";
-import { archiveEquipment, changeEquipmentStatus, createEquipment, updateEquipment } from "./service";
+import { EquipmentProcurement } from "@/generated/prisma/enums";
+import { archiveEquipment, changeEquipmentProcurement, changeEquipmentStatus, createEquipment, updateEquipment } from "./service";
 
 async function actor(permission: Parameters<typeof requirePermission>[0]) {
   const ctx = await requirePermission(permission);
@@ -55,6 +56,13 @@ export async function changeEquipmentStatusAction(id: string, _prev: ActionState
   }
   refresh();
   return { ok: true, message: "הסטטוס עודכן" };
+}
+
+export async function changeEquipmentProcurementAction(id: string, procurement: EquipmentProcurement): Promise<void> {
+  const who = await actor("equipment.manage");
+  if (!Object.values(EquipmentProcurement).includes(procurement)) throw new DomainError("שלב לא תקין");
+  await changeEquipmentProcurement(db, who, id, procurement);
+  refresh();
 }
 
 export async function archiveEquipmentAction(id: string): Promise<void> {
