@@ -83,7 +83,7 @@ export function EquipmentForm({
           required
           defaultValue={equipment?.procurement ?? "IN_SERVICE"}
           options={options(EQUIPMENT_PROCUREMENT_LABELS)}
-          hint={toPurchase ? "בשלב זה מוצגים רק פרטי הרכישה: קטגוריה, דגם והערות" : "ציוד בהזמנה או נדרש לרכישה לא מופיע בלוח המכונות עד שיסומן כקיים"}
+          hint={toPurchase ? "בשלב זה מוצגים רק פרטי הרכישה: קטגוריה, דגם, הערות וקישור" : "ציוד בהזמנה או נדרש לרכישה לא מופיע בלוח המכונות עד שיסומן כקיים"}
         />
         {labs.length > 0 && (
           <div className={hide}>
