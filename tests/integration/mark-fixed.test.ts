@@ -1,6 +1,6 @@
 import { afterAll, describe, expect, it } from "vitest";
 import { changeEquipmentProcurement, createEquipment } from "@/modules/equipment/service";
-import { markEquipmentFixed, reportFault } from "@/modules/maintenance/service";
+import { changeFaultStatus, markEquipmentFixed, reportFault, updateFault } from "@/modules/maintenance/service";
 import { createOrgWithAdmin, testDb } from "../helpers";
 
 const db = testDb();
@@ -44,5 +44,21 @@ describe("return equipment to working", () => {
     await changeEquipmentProcurement(db, actor, e.id, "IN_SERVICE");
     expect((await db.equipment.findUniqueOrThrow({ where: { id: e.id } })).procurement).toBe("IN_SERVICE");
     expect(await db.auditLog.count({ where: { entityId: e.id, action: "equipment.procurement" } })).toBe(2);
+  });
+
+  it("list fault picker keeps the handler, and closing the last open fault returns the machine to OPERATIONAL", async () => {
+    const { org, user } = await createOrgWithAdmin(db);
+    const actor = { organizationId: org.id, userId: user.id };
+    const cnc = await createEquipment(db, actor, { name: "CNC", category: "CNC" });
+    const a = await reportFault(db, actor, { equipmentId: cnc.id, severity: "CRITICAL", description: "spindle" });
+    const b = await reportFault(db, actor, { equipmentId: cnc.id, severity: "LOW", description: "noise" });
+    await updateFault(db, actor, a.id, { status: "IN_PROGRESS", handledBy: "ספק" });
+
+    expect(await changeFaultStatus(db, actor, a.id, "RESOLVED")).toEqual({ machineFixed: false });
+    expect((await db.faultReport.findUniqueOrThrow({ where: { id: a.id } })).handledBy).toBe("ספק");
+    expect((await db.equipment.findUniqueOrThrow({ where: { id: cnc.id } })).status).toBe("OUT_OF_SERVICE");
+
+    expect(await changeFaultStatus(db, actor, b.id, "CLOSED")).toEqual({ machineFixed: true });
+    expect((await db.equipment.findUniqueOrThrow({ where: { id: cnc.id } })).status).toBe("OPERATIONAL");
   });
 });

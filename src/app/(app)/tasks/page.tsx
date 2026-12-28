@@ -1,5 +1,6 @@
 import Link from "next/link";
 import { Suspense } from "react";
+import { QuickSelect } from "@/components/quick-select";
 import { Badge, Card, EmptyState, LinkButton, ListSkeleton, PageHeader } from "@/components/ui";
 import { TaskStatus } from "@/generated/prisma/enums";
 import { db } from "@/lib/db";
@@ -8,7 +9,6 @@ import { TASK_PRIORITY_LABELS, TASK_PRIORITY_TONES, TASK_STATUS_LABELS, TASK_STA
 import { can } from "@/lib/permissions";
 import { requirePermission } from "@/lib/session";
 import { updateTaskStatusAction } from "@/modules/tasks/actions";
-import { TaskQuickStatus } from "@/modules/tasks/quick-status";
 import { listTasks } from "@/modules/tasks/service";
 
 export const metadata = { title: "משימות — LabOps" };
@@ -67,7 +67,7 @@ async function TaskList({ searchParams }: { searchParams: PageProps<"/tasks">["s
                   </div>
                 </Link>
                 {canChange(t.assigneeId) && (
-                  <TaskQuickStatus action={updateTaskStatusAction.bind(null, t.id)} current={t.status} title={t.title} />
+                  <QuickSelect action={updateTaskStatusAction.bind(null, t.id)} name="status" current={t.status} options={TASK_STATUS_LABELS} label={`סטטוס המשימה ${t.title}`} />
                 )}
               </li>
             ))}

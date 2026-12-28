@@ -1,12 +1,13 @@
 import Link from "next/link";
 import { Suspense } from "react";
+import { QuickSelect } from "@/components/quick-select";
 import { Badge, Card, EmptyState, LinkButton, ListSkeleton, PageHeader } from "@/components/ui";
 import { db } from "@/lib/db";
 import { formatDate, formatDateTime } from "@/lib/forms";
 import { FAULT_SEVERITY_LABELS, FAULT_SEVERITY_TONES, FAULT_STATUS_LABELS, MAINTENANCE_TYPE_LABELS, PLAN_SOURCE_LABELS } from "@/lib/labels";
 import { can } from "@/lib/permissions";
 import { requirePermission } from "@/lib/session";
-import { deactivateMaintenancePlanAction } from "@/modules/maintenance/actions";
+import { deactivateMaintenancePlanAction, quickFaultStatusAction } from "@/modules/maintenance/actions";
 import { getMaintenanceOverview } from "@/modules/maintenance/service";
 
 export const metadata = { title: "תקלות ותחזוקה — LabOps" };
@@ -17,6 +18,7 @@ async function Overview({ searchParams }: { searchParams: PageProps<"/maintenanc
   const filter = sp.faults === "all" ? "all" : "open";
   const { faults, plans, records } = await getMaintenanceOverview(db, ctx.organization.id, filter);
   const canManage = can(ctx.role, "maintenance.record");
+  const canManageFaults = can(ctx.role, "fault.manage");
 
   return (
     <>
@@ -45,16 +47,19 @@ async function Overview({ searchParams }: { searchParams: PageProps<"/maintenanc
             ) : (
               <ul className="divide-y divide-slate-100">
                 {faults.map((f) => (
-                  <li key={f.id}>
-                    <Link href={`/maintenance/faults/${f.id}`} className="block px-1 py-3 hover:bg-slate-50">
+                  <li key={f.id} className="flex flex-wrap items-center gap-2">
+                    <Link href={`/maintenance/faults/${f.id}`} className="block min-w-0 flex-1 px-1 py-3 hover:bg-slate-50">
                       <div className="flex flex-wrap items-center gap-2">
                         <span className="font-medium">{f.equipment.name}</span>
                         <Badge tone={FAULT_SEVERITY_TONES[f.severity]}>{FAULT_SEVERITY_LABELS[f.severity]}</Badge>
-                        <Badge tone="slate">{FAULT_STATUS_LABELS[f.status]}</Badge>
+                        {!canManageFaults && <Badge tone="slate">{FAULT_STATUS_LABELS[f.status]}</Badge>}
                       </div>
                       <p className="mt-1 line-clamp-2 text-slate-700">{f.description}</p>
                       <div className="text-sm text-slate-500">{formatDateTime(f.reportedAt)} · {f.reportedBy.name}</div>
                     </Link>
+                    {canManageFaults && (
+                      <QuickSelect action={quickFaultStatusAction.bind(null, f.id)} name="status" current={f.status} options={FAULT_STATUS_LABELS} label={`סטטוס התקלה ב${f.equipment.name}`} />
+                    )}
                   </li>
                 ))}
               </ul>

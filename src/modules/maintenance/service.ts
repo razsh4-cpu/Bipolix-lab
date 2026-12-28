@@ -1,4 +1,5 @@
 import type { PrismaClient } from "@/generated/prisma/client";
+import type { FaultStatus } from "@/generated/prisma/enums";
 import { writeAudit } from "@/lib/audit";
 import { startOfToday } from "@/lib/dates";
 import { OPEN_FAULT_STATUSES } from "@/modules/equipment/service";
@@ -124,6 +125,26 @@ export function markEquipmentFixed(db: PrismaClient, actor: Actor, equipmentId: 
     }
     return { closedFaults: openFaults.length };
   });
+}
+
+// List-row status picker. Keeps handler/target date. When the machine's last
+// open fault is closed this way, the machine goes back to "תקין" too.
+export async function changeFaultStatus(db: PrismaClient, actor: Actor, id: string, status: FaultStatus) {
+  const existing = await db.faultReport.findFirst({ where: { id, organizationId: actor.organizationId } });
+  if (!existing) throw new DomainError("התקלה לא נמצאה");
+  await updateFault(db, actor, id, {
+    status,
+    handledBy: existing.handledBy ?? undefined,
+    expectedFixAt: existing.expectedFixAt ?? undefined,
+  });
+  const isDone = status === "RESOLVED" || status === "CLOSED";
+  if (!isDone) return { machineFixed: false };
+  const stillOpen = await db.faultReport.count({
+    where: { organizationId: actor.organizationId, equipmentId: existing.equipmentId, status: { in: [...OPEN_FAULT_STATUSES] } },
+  });
+  if (stillOpen > 0) return { machineFixed: false };
+  await markEquipmentFixed(db, actor, existing.equipmentId);
+  return { machineFixed: true };
 }
 
 function addDays(date: Date, days: number) {

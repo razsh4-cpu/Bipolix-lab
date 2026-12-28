@@ -2,13 +2,14 @@
 
 import { refresh } from "next/cache";
 import { redirect } from "next/navigation";
+import { FaultStatus } from "@/generated/prisma/enums";
 import { db } from "@/lib/db";
 import { formToObject, validationError, type ActionState } from "@/lib/forms";
 import type { Permission } from "@/lib/permissions";
 import { requirePermission } from "@/lib/session";
 import { DomainError } from "@/modules/types";
 import { FaultReportInput, FaultUpdateInput, MaintenancePlanInput, MaintenanceRecordInput, MarkFixedInput } from "./schema";
-import { createMaintenancePlan, deactivateMaintenancePlan, markEquipmentFixed, recordMaintenance, reportFault, updateFault } from "./service";
+import { changeFaultStatus, createMaintenancePlan, deactivateMaintenancePlan, markEquipmentFixed, recordMaintenance, reportFault, updateFault } from "./service";
 
 async function actor(permission: Permission) {
   const ctx = await requirePermission(permission);
@@ -39,6 +40,21 @@ export async function updateFaultAction(id: string, _prev: ActionState, formData
   if (!parsed.success) return validationError(parsed.error, formData);
   try {
     await updateFault(db, who, id, parsed.data);
+  } catch (error) {
+    return domainFailure(error);
+  }
+  refresh();
+  return { ok: true, message: "התקלה עודכנה" };
+}
+
+export async function quickFaultStatusAction(id: string, _prev: ActionState, formData: FormData): Promise<ActionState> {
+  const who = await actor("fault.manage");
+  const status = formData.get("status");
+  if (typeof status !== "string" || !(Object.values(FaultStatus) as string[]).includes(status)) {
+    return { ok: false, message: "סטטוס לא תקין" };
+  }
+  try {
+    await changeFaultStatus(db, who, id, status as FaultStatus);
   } catch (error) {
     return domainFailure(error);
   }
